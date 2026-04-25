@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dashed-Circle Barcode Maker</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --panel-2: #20242d;
+    --line: #2a2f3a;
+    --text: #e6e8ee;
+    --muted: #9aa3b2;
+    --accent: #6ea8fe;
+    --accent-2: #58e1c2;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: radial-gradient(1200px 700px at 80% -10%, #1d2230 0%, var(--bg) 60%) fixed;
+  }
+  header {
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    font-size: 18px;
+    margin: 0;
+    letter-spacing: 0.2px;
+  }
+  header .sub {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 0;
+    height: calc(100vh - 61px);
+  }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; height: auto; }
+  }
+  aside {
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+    padding: 16px 18px 24px;
+    overflow-y: auto;
+  }
+  .group {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .group:last-child { border-bottom: 0; }
+  .group h2 {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  label.field {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 10px;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  label.field .name { color: var(--text); }
+  label.field .val { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+  label.field input[type="range"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  label.field input[type="text"],
+  label.field input[type="number"],
+  label.field select {
+    grid-column: 1 / -1;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px 10px;
+    font: inherit;
+  }
+  label.field input[type="color"] {
+    width: 36px; height: 24px; padding: 0;
+    background: transparent; border: 1px solid var(--line); border-radius: 4px;
+  }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .checkbox {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; margin-bottom: 8px;
+  }
+  .buttons {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--line);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font: inherit;
+  }
+  button.primary {
+    background: linear-gradient(180deg, #2b6cff 0%, #2257d8 100%);
+    border-color: #2257d8;
+  }
+  button:hover { filter: brightness(1.1); }
+  button:active { transform: translateY(1px); }
+  section.preview {
+    display: flex; flex-direction: column; min-width: 0;
+  }
+  .toolbar {
+    display: flex; gap: 10px; align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted); font-size: 12px;
+  }
+  .toolbar .spacer { flex: 1; }
+  .stage {
+    flex: 1;
+    min-height: 320px;
+    overflow: auto;
+    background:
+      linear-gradient(45deg, #14171f 25%, transparent 25%),
+      linear-gradient(-45deg, #14171f 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #14171f 75%),
+      linear-gradient(-45deg, transparent 75%, #14171f 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+  }
+  .stage > svg {
+    max-width: 100%;
+    height: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    border-radius: 4px;
+  }
+  .errors {
+    color: #ff8b8b;
+    font-size: 12px;
+    min-height: 16px;
+    padding: 0 18px 8px;
+  }
+  code.kbd {
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dashed-Circle Barcode Maker</h1>
+  <span class="sub">Code 39 · circle-dotted bars · live SVG export</span>
+</header>
+<main>
+  <aside>
+    <div class="group">
+      <h2>Content</h2>
+      <label class="field">
+        <span class="name">Text</span>
+        <input id="text" type="text" value="HELLO-123" maxlength="40" />
+      </label>
+      <label class="checkbox">
+        <input id="includeChecksum" type="checkbox" />
+        <span>Include Code 39 mod-43 checksum</span>
+      </label>
+      <label class="checkbox">
+        <input id="showText" type="checkbox" checked />
+        <span>Show human-readable text</span>
+      </label>
+      <div class="errors" id="errors"></div>
+    </div>
+
+    <div class="group">
+      <h2>Geometry</h2>
+      <label class="field">
+        <span class="name">Narrow module width</span>
+        <span class="val" id="narrowVal">3.0 px</span>
+        <input id="narrow" type="range" min="1" max="10" step="0.1" value="3" />
+      </label>
+      <label class="field">
+        <span class="name">Wide:narrow ratio</span>
+        <span class="val" id="ratioVal">2.5×</span>
+        <input id="ratio" type="range" min="2" max="3" step="0.1" value="2.5" />
+      </label>
+      <label class="field">
+        <span class="name">Bar height</span>
+        <span class="val" id="heightVal">120 px</span>
+        <input id="height" type="range" min="20" max="320" step="1" value="120" />
+      </label>
+      <label class="field">
+        <span class="name">Quiet zone</span>
+        <span class="val" id="quietVal">10 modules</span>
+        <input id="quiet" type="range" min="0" max="20" step="1" value="10" />
+      </label>
+    </div>
+
+    <div class="group">
+      <h2>Circles</h2>
+      <label class="field">
+        <span class="name">Circle diameter (% of bar width)</span>
+        <span class="val" id="circleSizeVal">95%</span>
+        <input id="circleSize" type="range" min="20" max="160" step="1" value="95" />
+      </label>
+      <label class="field">
+        <span class="name">Spacing (% of diameter)</span>
+        <span class="val" id="spacingVal">20%</span>
+        <input id="spacing" type="range" min="0" max="200" step="1" value="20" />
+      </label>
+      <label class="field">
+        <span class="name">Stagger every other column</span>
+        <span class="val" id="staggerVal">0%</span>
+        <input id="stagger" type="range" min="0" max="100" step="1" value="0" />
+      </label>
+      <label class="checkbox">
+        <input id="hollow" type="checkbox" />
+        <span>Hollow circles (stroke only)</span>
+      </label>
+      <label class="field" id="strokeWrap" style="display:none">
+        <span class="name">Stroke width</span>
+        <span class="val" id="strokeVal">1.5 px</span>
+        <input id="stroke" type="range" min="0.2" max="6" step="0.1" value="1.5" />
+      </label>
+    </div>
+
+    <div class="group">
+      <h2>Color</h2>
+      <div class="row">
+        <label class="field" style="flex:1">
+          <span class="name">Foreground</span>
+          <input id="fg" type="color" value="#111111" />
+        </label>
+        <label class="field" style="flex:1">
+          <span class="name">Background</span>
+          <input id="bg" type="color" value="#ffffff" />
+        </label>
+      </div>
+      <label class="checkbox">
+        <input id="transparent" type="checkbox" />
+        <span>Transparent background</span>
+      </label>
+    </div>
+
+    <div class="group">
+      <h2>Export</h2>
+      <div class="buttons">
+        <button id="downloadSvg" class="primary">Download .svg</button>
+        <button id="copySvg">Copy SVG</button>
+        <button id="reset">Reset</button>
+      </div>
+      <p style="color:var(--muted); font-size:12px; margin-top:10px;">
+        Tip: every parameter above is a function in <code class="kbd">app.js</code>
+        you can edit. The SVG is rebuilt on every change.
+      </p>
+    </div>
+  </aside>
+
+  <section class="preview">
+    <div class="toolbar">
+      <span id="stats">—</span>
+      <span class="spacer"></span>
+      <span>Encoded: <span id="encoded">—</span></span>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
